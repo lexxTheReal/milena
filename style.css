@@ -1,0 +1,198 @@
+*,
+*::before,
+*::after {
+    border: none;
+    outline: none;
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+body,
+html {
+    width: 100dvw;
+    height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: black;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+.container {
+    width: min(420px, 90vw);
+    aspect-ratio: 4 / 3;
+    position: relative;
+    overflow: visible;
+    perspective: 1400px;
+}
+
+.container > .letter {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    width: min(400px, 90vw);
+    height: 76%;
+    max-height: 86dvh;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    overflow-y: hidden;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    transform-style: preserve-3d;
+    z-index: 1;
+    animation:
+        pullOut 1.0s cubic-bezier(0.22, 1, 0.36, 1) 1.4s forwards,
+        expandLetterViewport 0.9s cubic-bezier(0.22, 1, 0.36, 1) 3.9s forwards;
+}
+
+.letter-part {
+    flex: 0 0 auto;
+    min-height: 50vh;
+    background-color: #ffffff;
+    color: #111827;
+    padding: 18px 20px;
+    font-size: clamp(0.95rem, 3.8vw, 1.08rem);
+    line-height: 1.5;
+    transform-origin: top center;
+    backface-visibility: hidden;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+
+.word {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(6px);
+    transition:
+        opacity 0.30s ease-out,
+        transform 0.30s ease-out;
+    will-change: opacity, transform;
+}
+
+.letter.scroll-up .word {
+    transform: translateY(-4px);
+    transition:
+        opacity 0.09s ease-out,
+        transform 0.09s ease-out;
+}
+
+.word.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.part-1 {
+    border-radius: 8px 8px 0 0;
+    position: relative;
+    z-index: 3;
+}
+
+.part-2 {
+    position: relative;
+    z-index: 2;
+    margin-top: -1px;
+    transform: rotateX(-179deg);
+    opacity: 0;
+    animation: unfoldPart 0.65s cubic-bezier(0.22, 1, 0.36, 1) 3.9s forwards;
+}
+
+.part-3 {
+    border-radius: 0 0 8px 8px;
+    position: relative;
+    z-index: 1;
+    margin-top: -1px;
+    transform: rotateX(-179deg);
+    opacity: 0;
+    animation: unfoldPart 0.65s cubic-bezier(0.22, 1, 0.36, 1) 4.35s forwards;
+}
+
+.bottomOfLetter {
+    position: absolute;
+    inset: 0;
+    background-color: #eab308;
+    border-radius: 8px;
+    overflow: hidden;
+    z-index: 2;
+    animation: dropAway 0.75s cubic-bezier(0.4, 0, 0.2, 1) 2.9s forwards;
+}
+
+.topOfLetter {
+    position: absolute;
+    inset: 0;
+    background-color: #2563eb;
+    clip-path: polygon(0 0, 100% 0, 50% 52%);
+    transform-origin: top center;
+    z-index: 3;
+    animation:
+        openFlap 0.75s cubic-bezier(0.4, 0, 0.2, 1) 0.4s forwards,
+        dropAway 0.75s cubic-bezier(0.4, 0, 0.2, 1) 2.9s forwards;
+}
+
+@keyframes openFlap {
+    0% {
+        transform: rotateX(0deg);
+        z-index: 3;
+    }
+    49% {
+        z-index: 3;
+    }
+    50%,
+    100% {
+        transform: rotateX(180deg);
+        filter: brightness(0.75);
+        z-index: 0;
+    }
+}
+
+@keyframes pullOut {
+    0% {
+        transform: translate(-50%, -50%);
+    }
+    100% {
+        transform: translate(-50%, -78%);
+    }
+}
+
+@keyframes expandLetterViewport {
+    0% {
+        height: 76%;
+        transform: translate(-50%, -78%);
+        overflow-y: hidden;
+        z-index: 3;
+    }
+    100% {
+        height: 86dvh;
+        transform: translate(-50%, -50%);
+        overflow-y: auto;
+        z-index: 4;
+    }
+}
+
+@keyframes dropAway {
+    0% {
+        translate: 0 0;
+        opacity: 1;
+    }
+    100% {
+        translate: 0 240px;
+        opacity: 0;
+    }
+}
+
+@keyframes unfoldPart {
+    0% {
+        transform: rotateX(-179deg);
+        opacity: 0;
+    }
+    15% {
+        opacity: 1;
+    }
+    100% {
+        transform: rotateX(0deg);
+        opacity: 1;
+    }
+}
