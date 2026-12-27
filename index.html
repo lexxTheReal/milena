@@ -15,9 +15,17 @@
 </head>
 <body>
     <button id="installBtn" class="install-btn" type="button" hidden>App installieren</button>
-    <div id="iosInstallHint" class="ios-hint" hidden>
-        <span>Auf dem iPhone: <strong>Teilen</strong> → <strong>Zum Home-Bildschirm</strong></span>
-        <button id="closeIosHint" type="button" aria-label="Hinweis schließen">×</button>
+    <div id="iosGuideModal" class="ios-modal" hidden>
+        <div class="ios-modal-card">
+            <h2>Briefe installieren</h2>
+            <p>Auf dem iPhone geht das über Safari:</p>
+            <ol>
+                <li>Unten auf <strong>Teilen</strong> tippen.</li>
+                <li><strong>Zum Home-Bildschirm</strong> wählen.</li>
+                <li>Oben rechts auf <strong>Hinzufügen</strong> tippen.</li>
+            </ol>
+            <button id="closeIosModal" type="button">Verstanden</button>
+        </div>
     </div>
 
     <div class="container">
@@ -71,8 +79,8 @@
         }
 
         const installBtn = document.getElementById("installBtn");
-        const iosHint = document.getElementById("iosInstallHint");
-        const closeIosHint = document.getElementById("closeIosHint");
+        const iosModal = document.getElementById("iosGuideModal");
+        const closeIosModal = document.getElementById("closeIosModal");
         let deferredPrompt = null;
 
         const isStandalone =
@@ -81,13 +89,11 @@
 
         const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
-        if (!isStandalone && isIos && iosHint) {
-            iosHint.hidden = false;
+        if (isStandalone) {
+            document.body.classList.add("is-installed");
+        } else if (isIos && installBtn) {
+            installBtn.hidden = false;
         }
-
-        closeIosHint?.addEventListener("click", () => {
-            iosHint.hidden = true;
-        });
 
         window.addEventListener("beforeinstallprompt", (e) => {
             e.preventDefault();
@@ -98,16 +104,32 @@
         });
 
         installBtn?.addEventListener("click", async () => {
-            if (!deferredPrompt) return;
-            deferredPrompt.prompt();
-            await deferredPrompt.userChoice;
-            deferredPrompt = null;
-            installBtn.hidden = true;
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                await deferredPrompt.userChoice;
+                deferredPrompt = null;
+                installBtn.hidden = true;
+                return;
+            }
+
+            if (isIos && iosModal) {
+                iosModal.hidden = false;
+            }
+        });
+
+        closeIosModal?.addEventListener("click", () => {
+            if (iosModal) iosModal.hidden = true;
+        });
+
+        iosModal?.addEventListener("click", (e) => {
+            if (e.target === iosModal) iosModal.hidden = true;
         });
 
         window.addEventListener("appinstalled", () => {
-            installBtn.hidden = true;
-            if (iosHint) iosHint.hidden = true;
+            document.body.classList.add("is-installed");
+            if (installBtn) installBtn.hidden = true;
+            if (iosModal) iosModal.hidden = true;
+            startLetterExperience();
         });
 
         const letter = document.querySelector(".letter");
@@ -138,6 +160,7 @@
         });
 
         let introFinished = false;
+        let introTimer = null;
         let lastScrollTop = 0;
         let scrollDirection = "down";
         let revealQueue = [];
@@ -227,20 +250,29 @@
 
         wordSpans.forEach((span) => observer.observe(span));
 
-        setTimeout(() => {
-            introFinished = true;
-            lastScrollTop = letter.scrollTop;
-            applySpeedMode("down");
+        function startLetterExperience() {
+            if (introTimer) clearTimeout(introTimer);
+            introFinished = false;
 
-            const letterRect = letter.getBoundingClientRect();
-            const visibleNow = wordSpans.filter((span) => {
-                const r = span.getBoundingClientRect();
-                return r.bottom > letterRect.top && r.top < letterRect.bottom;
-            });
+            introTimer = setTimeout(() => {
+                introFinished = true;
+                lastScrollTop = letter.scrollTop;
+                applySpeedMode("down");
 
-            revealQueue.push(...visibleNow);
-            flushQueue();
-        }, 5000);
+                const letterRect = letter.getBoundingClientRect();
+                const visibleNow = wordSpans.filter((span) => {
+                    const r = span.getBoundingClientRect();
+                    return r.bottom > letterRect.top && r.top < letterRect.bottom;
+                });
+
+                revealQueue.push(...visibleNow);
+                flushQueue();
+            }, 5000);
+        }
+
+        if (isStandalone) {
+            startLetterExperience();
+        }
     </script>
 </body>
 </html>
