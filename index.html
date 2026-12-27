@@ -2,11 +2,24 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Briefe">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon.svg">
     <link rel="stylesheet" href="style.css">
-    <title>i am thinking of you</title>
+    <title>Briefe</title>
 </head>
 <body>
+    <button id="installBtn" class="install-btn" type="button" hidden>App installieren</button>
+    <div id="iosInstallHint" class="ios-hint" hidden>
+        <span>Auf dem iPhone: <strong>Teilen</strong> → <strong>Zum Home-Bildschirm</strong></span>
+        <button id="closeIosHint" type="button" aria-label="Hinweis schließen">×</button>
+    </div>
+
     <div class="container">
         <div class="letter">
             <div class="letter-part part-1">
@@ -51,6 +64,52 @@
     </div>
 
     <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register("./sw.js").catch(() => {});
+            });
+        }
+
+        const installBtn = document.getElementById("installBtn");
+        const iosHint = document.getElementById("iosInstallHint");
+        const closeIosHint = document.getElementById("closeIosHint");
+        let deferredPrompt = null;
+
+        const isStandalone =
+            window.matchMedia("(display-mode: standalone)").matches ||
+            window.navigator.standalone === true;
+
+        const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+        if (!isStandalone && isIos && iosHint) {
+            iosHint.hidden = false;
+        }
+
+        closeIosHint?.addEventListener("click", () => {
+            iosHint.hidden = true;
+        });
+
+        window.addEventListener("beforeinstallprompt", (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            if (!isStandalone && installBtn) {
+                installBtn.hidden = false;
+            }
+        });
+
+        installBtn?.addEventListener("click", async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            installBtn.hidden = true;
+        });
+
+        window.addEventListener("appinstalled", () => {
+            installBtn.hidden = true;
+            if (iosHint) iosHint.hidden = true;
+        });
+
         const letter = document.querySelector(".letter");
         const paragraphs = letter.querySelectorAll(".letter-part p");
         const wordSpans = [];
